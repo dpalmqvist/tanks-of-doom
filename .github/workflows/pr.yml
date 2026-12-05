@@ -1,0 +1,46 @@
+name: PR
+
+# Builds and tests every pull request on macOS and Linux.
+# (Claude's review of each PR is in claude-code-review.yml.)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    # The macOS runner is self-hosted. This repo is public, so never run code from a fork on it.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, ARM64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: swift build
+
+      - name: Run tests
+        run: swift test
+
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install SDL2
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends pkg-config libsdl2-dev libsdl2-ttf-dev
+
+      - name: Build
+        run: swift build
+
+      - name: Run tests
+        run: swift test
+
